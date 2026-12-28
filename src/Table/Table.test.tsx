@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { act, cleanup, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Table } from './Table'
 import type { TableColumn } from './Table'
@@ -321,5 +321,20 @@ describe('Table — selection a11y', () => {
     render(<Table rows={rows} columns={columns} getRowId={r => r.id} selectable selectedIds={new Set()} />)
     expect(screen.getByRole('checkbox', { name: 'Select all rows' })).toBeInTheDocument()
     expect(screen.getAllByRole('checkbox', { name: 'Select row' })).toHaveLength(rows.length)
+  })
+})
+
+describe('Table — page resets when filters change', () => {
+  const many = Array.from({ length: 5 }, (_, i) => ({ id: `r${i}`, name: `Row ${i}` }))
+  const cols = [{ key: 'name', header: 'Name' }]
+
+  it('goes back to page 1 when the search text changes', () => {
+    const props = { rows: many, columns: cols, getRowId: (r: { id: string }) => r.id, pagination: { pageSize: 2 } }
+    const { rerender } = render(<Table {...props} query="" />)
+    fireEvent.click(screen.getByRole('button', { name: 'Next page' }))
+    expect(screen.queryByText('Row 0')).toBeNull()
+
+    rerender(<Table {...props} query="Row" />)
+    expect(screen.queryByText('Row 0')).not.toBeNull()
   })
 })
