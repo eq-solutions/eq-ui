@@ -397,13 +397,13 @@ export function Table<T>({
   // a short delay so a fast load never shows one at all; a load that actually
   // takes longer still shows it, at no added latency — the delay only holds
   // back the skeleton, never how long `loading` itself takes to resolve.
-  const [showLoading, setShowLoading] = useState(false)
+  const [delayPassed, setDelayPassed] = useState(false)
+  // Reset during render, not in the effect, so the next load waits the delay again.
+  if (!loading && delayPassed) setDelayPassed(false)
+  const showLoading = !!loading && delayPassed
   useEffect(() => {
-    if (!loading) {
-      setShowLoading(false)
-      return
-    }
-    const t = setTimeout(() => setShowLoading(true), 200)
+    if (!loading) return
+    const t = setTimeout(() => setDelayPassed(true), 200)
     return () => clearTimeout(t)
   }, [loading])
 
@@ -797,7 +797,14 @@ export function Table<T>({
   const totalCount = pagination?.totalCount ?? sortedRows.length
   const totalPages = pagination ? Math.max(1, Math.ceil(sortedRows.length / pageSize)) : 1
 
-  useEffect(() => { setPage(1) }, [query, activeSlicer, activeSlicerSet, groupSelection, filters, multiFilters])
+  // Back to page 1 when a filter changes. Done during render so the old page of
+  // the new results is never drawn.
+  const filterState = [query, activeSlicer, activeSlicerSet, groupSelection, filters, multiFilters]
+  const [prevFilterState, setPrevFilterState] = useState(filterState)
+  if (filterState.some((value, i) => value !== prevFilterState[i])) {
+    setPrevFilterState(filterState)
+    setPage(1)
+  }
 
   const pagedRows = useMemo(() => {
     if (!pagination) return sortedRows
