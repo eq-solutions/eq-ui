@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.20.3
+
+### Patch Changes
+
+- 21d8df3: Table: clear two React lint warnings (no visible change). Test tool jsdom updated to clear a high-severity alert in one of its parts; the published package is unaffected.
+
 ## 1.20.2
 
 ### Patch Changes
