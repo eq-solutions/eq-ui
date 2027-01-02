@@ -272,17 +272,25 @@ TableBulkAction.displayName = 'TableBulkAction'
 
 // ── Helpers ────────────────────────────────────────────────────────────────
 
+// A spreadsheet runs text starting with = + - @ as a formula, so a typed-in name
+// could run one when the file is opened. The leading ' makes it plain text.
+// Numbers and phone numbers (+61 4...) cannot carry a formula and stay as they are.
+function csvCell(raw: unknown): string {
+  let val = raw == null ? '' : String(raw)
+  if (typeof raw !== 'number' && /^[=+\-@\t\r\n]/.test(val) && !/^[+-]?[\d\s\-().]+$/.test(val)) val = `'${val}`
+  return `"${val.replace(/"/g, '""')}"`
+}
+
 function exportToCsv<T>(
   rows: T[],
   columns: TableColumn<T>[],
   filename: string,
 ) {
-  const headers = columns.map(c => `"${c.header.replace(/"/g, '""')}"`)
+  const headers = columns.map(c => csvCell(c.header))
   const body = rows.map(row =>
     columns.map(col => {
       const raw = col.exportValue ? col.exportValue(row) : (row as Record<string, unknown>)[col.key]
-      const val = raw == null ? '' : String(raw)
-      return `"${val.replace(/"/g, '""')}"`
+      return csvCell(raw)
     }).join(',')
   )
   const csv = [headers.join(','), ...body].join('\n')
