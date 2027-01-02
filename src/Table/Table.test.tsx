@@ -152,6 +152,40 @@ describe('Table — composite column filterValue/exportValue', () => {
     URL.revokeObjectURL = originalRevoke
     HTMLAnchorElement.prototype.click = originalClick
   })
+
+  it('CSV export turns formula-like text into plain text, and leaves numbers and phones alone', async () => {
+    const originalCreateObjectURL = URL.createObjectURL
+    const originalRevoke = URL.revokeObjectURL
+    const originalClick = HTMLAnchorElement.prototype.click
+    let capturedBlob: Blob | null = null
+    URL.createObjectURL = (blob: Blob) => { capturedBlob = blob; return 'blob:mock' }
+    URL.revokeObjectURL = () => {}
+    HTMLAnchorElement.prototype.click = function () {}
+    try {
+      const values: unknown[] = [
+        '=HYPERLINK("http://x")', '+1+cmd', '-1+A1', '@SUM(A1)', '\t=1+1', '\n=1+1',
+        -12.5, -1e-7, '-3', '+61 412 345 678', 'Plain - name', null,
+      ]
+      const cells = values.map((v, i) => ({ id: String(i), v }))
+      render(<Table rows={cells} columns={[{ key: 'v', header: '=Value' }]} getRowId={r => r.id} exportable />)
+      screen.getByRole('button', { name: /Export/ }).click()
+      const csv = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader()
+        reader.onload = () => resolve(String(reader.result))
+        reader.onerror = reject
+        reader.readAsText(capturedBlob!)
+      })
+      expect(csv).toBe([
+        `"'=Value"`,
+        `"'=HYPERLINK(""http://x"")"`, `"'+1+cmd"`, `"'-1+A1"`, `"'@SUM(A1)"`, `"'\t=1+1"`, `"'\n=1+1"`,
+        `"-12.5"`, `"-1e-7"`, `"-3"`, `"+61 412 345 678"`, `"Plain - name"`, `""`,
+      ].join('\n'))
+    } finally {
+      URL.createObjectURL = originalCreateObjectURL
+      URL.revokeObjectURL = originalRevoke
+      HTMLAnchorElement.prototype.click = originalClick
+    }
+  })
 })
 
 describe('Table — multiselect header filter', () => {
