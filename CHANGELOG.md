@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.20.4
+
+### Patch Changes
+
+- 582a5bd: Table export: text that a spreadsheet would run as a formula is now written as plain text
+
 ## 1.20.3
 
 ### Patch Changes
